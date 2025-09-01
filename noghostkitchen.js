@@ -1,4 +1,5 @@
 const GHOST_STYLE = "filter: opacity(0.3);";  // Style to apply to ghost kitchens
+var hideGhostKitchens = false;  // whether or not to hide them completely
 
 
 const TRUSTED_CHAINS = [
@@ -50,6 +51,15 @@ function hasNumber(str) {
 
 function escapeHTML(str) {
     return new Option(str).innerHTML;
+}
+
+
+function getCardParent(element) {
+    let x = element.parentNode;
+    if(x.dataset.qa == "restaurant-availability") {
+        return x.parentNode;
+    }
+    return x;
 }
 
 
@@ -198,27 +208,6 @@ async function main() {
         }
     });
 
-    // // Make a printable version
-    // let printable = {}
-    // Object.entries(addressKitchens).forEach(([address, kitchenList]) => {
-    //     printable[address] = kitchenList.map(k => [{
-    //         "name": k.Name,
-    //         "simpleAddress": k.SimpleAddress,
-    //         "address": k.Address.FirstLine,
-    //     }][0]);
-    // });
-    // console.log(printable)
-    // printable = {}
-    // Object.entries(addressKitchens).forEach(([address, kitchenList]) => {
-    //     if(kitchenList.length <= 1) return;
-    //     printable[address] = kitchenList.map(k => [{
-    //         "name": k.Name,
-    //         "simpleAddress": k.SimpleAddress,
-    //         "address": k.Address.FirstLine,
-    //     }][0]);
-    // });
-    // console.log(printable)
-
     // Let's flatten that into a list of kitchens we hate
     const ghostKitchens = [];
     Object.entries(addressKitchens).forEach(([address, kitchenList]) => {
@@ -230,18 +219,6 @@ async function main() {
             });
         }
     });
-
-    // And now lets make that into CSS
-    const style = document.createElement("style");
-    style.dataset.source = "noghostkitchen"
-    style.type = "text/css";
-    let css = "";
-    ghostKitchens.forEach(kitchen => {
-        css += `div[data-qa="restaurant-card"] a[data-qa="restaurant-card-${kitchen.UniqueName}"] {${GHOST_STYLE}}\n`;
-    });
-    style.innerText = css
-    style.appendChild(document.createTextNode(css));
-    document.head.appendChild(style);
 }
 
 
@@ -277,6 +254,7 @@ function addNewKitchenNames() {
             return;
         }
 
+        getCardParent(kitchen).classList.add("noghostkitchen-detected");
         const otherNamesDiv = document.createElement("div");
         otherNamesDiv.classList = ["noghostkitchen-other-names"];
         otherNamesDiv.style.fontSize = "0.8em";
@@ -297,11 +275,22 @@ function addNewKitchenNames() {
 }
 
 
-function loop() {
+async function loop() {
     /**
      * Run every second to see if new restaurants have loaded.
      * */
 
+    let res = await browser.storage.sync.get("hide");
+    if(res.hide) {
+        hideGhostKitchens = true;
+    }
+    else {
+        hideGhostKitchens = false;
+    }
+    if(document.querySelector("#noghostkitchen-style").dataset.hidden != (hideGhostKitchens ? "true" : "false")) {
+        document.querySelectorAll("#noghostkitchen-style").forEach(e => e.remove());
+        loadSettings();
+    }
     if(window.location.pathname.split("/")[2] != currentSearch) {
         console.log("NoGhostKitchen detected URL change, reloading data");
         main();
@@ -313,8 +302,35 @@ function loop() {
 }
 
 
-main().then(() => {
-    console.log("NoGhostKitchen extension finished");
-    console.log("Starting loop to monitor for new kitchens loaded on page");
-    loop();
-})
+async function loadSettings() {
+    try {
+        let res = await browser.storage.sync.get("hide");
+        if(res.hide) {
+            hideGhostKitchens = true;
+        }
+        else {
+            hideGhostKitchens = false;
+        }
+        console.log("Loaded settings - hideGhostKitchens:", hideGhostKitchens);
+    } catch(e) {
+        console.error("NoGhostKitchen: Unable to get options from storage, using defaults:", e);
+    }
+
+    // Add CSS style
+    const style = document.createElement("style");
+    style.id = "noghostkitchen-style";
+    style.innerText = `
+        .noghostkitchen-detected{ ${hideGhostKitchens ? "display: none;" : GHOST_STYLE} }
+    `;
+    style.dataset.hidden = hideGhostKitchens ? "true" : "false";
+    document.head.appendChild(style);
+}
+
+
+loadSettings().then(() => {
+    main().then(() => {
+        console.log("NoGhostKitchen extension finished");
+        console.log("Starting loop to monitor for new kitchens loaded on page");
+        loop();
+    })
+});

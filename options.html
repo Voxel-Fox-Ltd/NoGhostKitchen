@@ -1,0 +1,49 @@
+<!doctype html>
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="dark light" />
+
+    <style>
+      body {
+        font-family: "Century Gothic", sans-serif;
+        margin: 20px;
+      }
+      label {
+        margin-right: 10px;
+      }
+      button {
+        font-family: inherit;
+        font-weight: bold;
+        margin-top: 1em;
+        padding: 0.2em 0.5em;
+      }
+      textarea {
+        margin-top: 1em;
+        resize: none;
+      }
+    </style>
+  </head>
+
+  <body>
+    <form>
+      <div>
+        <label>Do you want to hide ghost kitchens entirely?</label>
+        <div>
+          <input type="radio" id="hide-enable" name="hide" value="1" />
+          <label for="hide-enable">Yes</label>
+        </div>
+        <div>
+          <input type="radio" id="hide-disable" name="hide" value="0" />
+          <label for="hide-disable">No</label>
+        </div>
+      </div>
+
+      <div>
+        <button type="submit">Save changes</button>
+      </div>
+    </form>
+    <script src="options.js"></script>
+  </body>
+</html>

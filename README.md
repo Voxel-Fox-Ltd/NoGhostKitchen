@@ -15,6 +15,12 @@ Caveats:
 
 This is my ~~best~~ mediumest effort at something I wanted for myself.
 
+## Images
+
+![NoGhostKitchen Screenshot](images/1.png)
+![NoGhostKitchen Screenshot](images/2.png)
+![NoGhostKitchen Screenshot](images/3.png)
+
 ## Credits
 
 * Icon

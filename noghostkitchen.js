@@ -35,6 +35,7 @@ const TRUSTED_CHAINS = [
 
 
 var allGhostKitchens = {};  // str: list[str] (of kitchen names)
+var currentSearch = null;
 
 
 function generateRandomString() {
@@ -163,11 +164,13 @@ async function main() {
      * Run when the extension is loaded, which will only happen on just-eat.co.uk/area/* pages.
      * */
 
-    console.log("NoGhostKitchen extension loaded");
+    console.log("NoGhostKitchen extension reloaded");
 
     // Get the area from the current URL
     const areaWhole = window.location.pathname.split("/")[2];  // co3-colchester
     const area = areaWhole.split("-")[0];  // co3
+    allGhostKitchens = {};
+    currentSearch = areaWhole;
 
     // Get data from JE API
     const site = await fetch(`https://uk.api.just-eat.io/restaurants/bypostcode/${area}`);
@@ -299,6 +302,12 @@ function loop() {
      * Run every second to see if new restaurants have loaded.
      * */
 
+    if(window.location.pathname.split("/")[2] != currentSearch) {
+        console.log("NoGhostKitchen detected URL change, reloading data");
+        main();
+        loop();
+        return;
+    }
     addNewKitchenNames();
     setTimeout(loop, 1_000);
 }
